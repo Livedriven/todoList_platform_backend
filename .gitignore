@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+node_modules
+
+# Configuracao do editor e documentos de trabalho locais
+/.vscode/
+/docs/plano-integracao-ecocycle-middleware.md
+/docs/validacao-integracao-middleware.md
