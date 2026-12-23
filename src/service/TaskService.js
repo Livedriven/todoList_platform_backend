@@ -53,7 +53,6 @@ const statusSchema = z.enum(statusValues, {
 
 const createTaskSchema = z.object(
     {
-        userId: userIdSchema,
         categoryId: categoryIdSchema.transform((value) => value ?? null),
         title: titleSchema,
         content: contentSchema,
@@ -95,10 +94,12 @@ const updateTaskSchema = z
  */
 export default class TaskService {
     #model;
+    #categoryModel
 
     //Recebe a instância do model por injeção de dependência.
-    constructor(model) {
+    constructor(model,categoryModel) {
         this.#model = model;
+        this.#categoryModel = categoryModel;
     }
 
     //Executa a validação com Zod e converte a primeira falha em `AppError`.
@@ -116,6 +117,16 @@ export default class TaskService {
         return result.data;
     }
 
+    async #assertCategoryOwner(categoryId, userId) {
+        const parsedCategoryId = this.#parse(categoryIdSchema, categoryId, "INVALID_CATEGORY_ID");
+
+        const category = await this.#categoryModel.findById(parsedCategoryId);
+
+        if (!category || category.getUserId() !== userId) {
+            throw new AppError('Categoria não encontrada.', 404, 'CATEGORY_NOT_FOUND');
+        }
+    }
+
     //Lista todas as tarefas pertencentes a um usuário.
     async findAll(userId) {
         const parsedUserId = this.#parse(userIdSchema, userId, 'INVALID_USER_ID');
@@ -123,25 +134,32 @@ export default class TaskService {
         return this.#model.findAll(parsedUserId);
     }
 
-    //Busca uma tarefa específica pelo seu ID.
-    //Lança `AppError (404)` caso a tarefa não exista.
-    async findById(id) {
+    //Busca uma tarefa específica pelo seu ID garantindo que pertence ao usuário autenticado.
+    //Lança `AppError (404)` caso a tarefa não exista ou pertença a outro usuário.
+    async findById(id, userId) {
         const parsedId = this.#parse(taskIdSchema, id, 'INVALID_TASK_ID');
+        const parsedUserId = this.#parse(userIdSchema, userId, 'INVALID_USER_ID');
+
         const task = await this.#model.findById(parsedId);
 
-        if (!task) {
+        if (!task || task.getUserId() !== parsedUserId) {
             throw new AppError('Tarefa não encontrada.', 404, 'TASK_NOT_FOUND');
         }
 
         return task;
     }
 
-    //Cria uma nova tarefa validando os dados com Zod e instanciando a entidade `Task`.
-    async create(data) {
+    //Cria uma nova tarefa usando o `userId` do token JWT (qualquer `userId` no body é ignorado).
+    async create(data, userId) {
+        const parsedUserId = this.#parse(userIdSchema, userId, 'INVALID_USER_ID');
         const parsedData = this.#parse(createTaskSchema, data, 'INVALID_TASK_DATA');
 
+        if (parsedData.categoryId !== null) {
+            await this.#assertCategoryOwner(parsedData.categoryId, parsedUserId);
+        }
+
         const task = new Task({
-            userId: parsedData.userId,
+            userId: parsedUserId,
             categoryId: parsedData.categoryId,
             title: parsedData.title,
             content: parsedData.content,
@@ -165,24 +183,27 @@ export default class TaskService {
         return createdTask;
     }
 
-    //Atualiza uma tarefa existente (completa ou parcial), validando os dados com Zod
-    //e reaproveitando os setters da entidade `Task`.
-    async update(id, data) {
+    //Atualiza uma tarefa existente (completa ou parcial) garantindo que pertence ao usuário do JWT.
+    //Qualquer `userId` ou `id` enviado no body é ignorado pelo schema Zod.
+    async update(id, userId, data) {
         const parsedId = this.#parse(taskIdSchema, id, 'INVALID_TASK_ID');
+        const parsedUserId = this.#parse(userIdSchema, userId, 'INVALID_USER_ID');
         const parsedData = this.#parse(updateTaskSchema, data, 'INVALID_TASK_DATA');
 
-        // Busca a tarefa atual e aplica as validações pelos setters da própria entidade
-        const existingTask = await this.#model.findById(parsedId);
+        // Busca a tarefa atual e valida se pertence ao usuário autenticado
+        const existingTask = await this.findById(parsedId,parsedUserId)
 
-        if (!existingTask) {
-            throw new AppError('Tarefa não encontrada.', 404, 'TASK_NOT_FOUND');
+        if (parsedData.categoryId !== undefined) {
+            if (parsedData.categoryId !== null) {
+                await this.#assertCategoryOwner(parsedData.categoryId, parsedUserId);
+            }
+            existingTask.setCategoryId(parsedData.categoryId);
         }
-
-        if (parsedData.categoryId !== undefined) existingTask.setCategoryId(parsedData.categoryId);
         if (parsedData.title !== undefined) existingTask.setTitle(parsedData.title);
         if (parsedData.content !== undefined) existingTask.setContent(parsedData.content);
         if (parsedData.priority !== undefined) existingTask.setPriority(parsedData.priority);
         if (parsedData.status !== undefined) existingTask.setStatus(parsedData.status);
+
 
         const updatedTask = await this.#model.update(parsedId, {
             categoryId: existingTask.getCategoryId(),
@@ -199,15 +220,13 @@ export default class TaskService {
         return updatedTask;
     }
 
-    //Remove uma tarefa existente pelo seu ID.
-    //Lança `AppError (404)` caso a tarefa não exista.
-    async delete(id) {
+    //Remove uma tarefa existente pelo seu ID garantindo que pertence ao usuário autenticado.
+    //Lança `AppError (404)` caso a tarefa não exista ou pertença a outro usuário.
+    async delete(id, userId) {
         const parsedId = this.#parse(taskIdSchema, id, 'INVALID_TASK_ID');
-        const existingTask = await this.#model.findById(parsedId);
+        const parsedUserId = this.#parse(userIdSchema, userId, 'INVALID_USER_ID');
 
-        if (!existingTask) {
-            throw new AppError('Tarefa não encontrada.', 404, 'TASK_NOT_FOUND');
-        }
+        const existingTask = await this.findById(parsedId, parsedUserId)
 
         const deletedTask = await this.#model.delete(parsedId);
 
