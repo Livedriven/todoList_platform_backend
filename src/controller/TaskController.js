@@ -6,7 +6,7 @@ export default class TaskController {
     }
 
     async findAll(req, res) {
-        const { userId } = req.query;
+        const userId = req.userId; 
 
         const result = await this.#service.findAll(userId);
 
@@ -14,39 +14,45 @@ export default class TaskController {
     }
 
     async findById(req, res) {
+        const userId = req.userId;
         const { id } = req.params;
 
-        const resutl = await this.#service.findById(Number(id));
+        const result = await this.#service.findById(id, userId);
 
-        return res.status(200).json(resutl);
+        return res.status(200).json(result);
     }
 
     async create(req, res) {
-        const result = await this.#service.create(req.body);
+        const userId = req.userId;
 
-        return res.status(200).json(result);
+        const result = await this.#service.create(req.body, userId);
+
+        return res.status(201).json(result);
     }
 
     async update(req, res) {
-        const { id } = req.body;
+        const userId = req.userId;
+        const { id } = req.params;
 
-        const result = await this.#service.update(id, req.body);
+        const result = await this.#service.update(id, userId, req.body);
 
         return res.status(200).json(result);
     }
 
-    async pacth(req, res) {
-        const { id } = req.body;
+    async patch(req, res) {
+        const userId = req.userId;
+        const { id } = req.params;
 
-        const result = await this.#service.update(id, req.body);
+        const result = await this.#service.update(id, userId, req.body);
 
         return res.status(200).json(result);
     }
 
     async delete(req, res) {
-        const { id } = req.body;
+        const userId = req.userId;
+        const { id } = req.params;
 
-        const result = await this.#service.delete(id, req.body);
+        const result = await this.#service.delete(id, userId);
 
         return res.status(200).json(result);
     }
