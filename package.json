@@ -1,0 +1,28 @@
+{
+  "name": "todolist_platform_backend",
+  "version": "1.0.0",
+  "description": "praticando a criação de uma api para uma todo-list",
+  "license": "ISC",
+  "author": "Richard",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.24.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.14.0",
+    "eslint-config-trybe-backend": "^2.1.0",
+    "globals": "^17.14.0",
+    "nodemon": "^3.1.14"
+  }
+}
