@@ -1,16 +1,14 @@
 -- =====================================================
 -- PROCEDURES - TO-DO LIST (versão 3) - MySQL 8.0+
--- Tabelas: usuarios, categorias, tarefas
--- Execute DEPOIS de modelo_fisico_todo_list_v3.sql
+-- Tabelas: users, categories, tasks
+-- Execute DEPOIS do modelo físico
 -- =====================================================
 
 USE todo_list;
 
 DELIMITER $$
 
--- =====================================================
--- USUARIOS
--- =====================================================
+-- ===================== USERS =====================
 
 DROP PROCEDURE IF EXISTS sp_usuarios_inserir$$
 CREATE PROCEDURE sp_usuarios_inserir(
@@ -20,15 +18,11 @@ CREATE PROCEDURE sp_usuarios_inserir(
     OUT p_id          INT
 )
 BEGIN
-    -- 1062 = valor duplicado (UNIQUE do e-mail)
-    DECLARE EXIT HANDLER FOR 1062
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'E-mail já cadastrado.';
-
     IF p_email IS NULL OR TRIM(p_email) = '' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'O e-mail é obrigatório.';
     END IF;
 
-    INSERT INTO usuarios (nome, email, senha_hash)
+    INSERT INTO users (name, email, password_hash)
     VALUES (p_nome, TRIM(p_email), p_senha_hash);
 
     SET p_id = LAST_INSERT_ID();
@@ -42,10 +36,7 @@ CREATE PROCEDURE sp_usuarios_atualizar(
     IN p_senha_hash  VARCHAR(255)
 )
 BEGIN
-    DECLARE EXIT HANDLER FOR 1062
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'E-mail já cadastrado.';
-
-    IF NOT EXISTS (SELECT 1 FROM usuarios WHERE id = p_id) THEN
+    IF NOT EXISTS (SELECT 1 FROM users WHERE id = p_id) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Usuário não encontrado.';
     END IF;
 
@@ -53,10 +44,10 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'O e-mail é obrigatório.';
     END IF;
 
-    UPDATE usuarios
-       SET nome       = p_nome,
-           email      = TRIM(p_email),
-           senha_hash = p_senha_hash
+    UPDATE users
+       SET name          = p_nome,
+           email         = TRIM(p_email),
+           password_hash = p_senha_hash
      WHERE id = p_id;
 END$$
 
@@ -65,19 +56,14 @@ CREATE PROCEDURE sp_usuarios_deletar(
     IN p_id INT
 )
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM usuarios WHERE id = p_id) THEN
+    IF NOT EXISTS (SELECT 1 FROM users WHERE id = p_id) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Usuário não encontrado.';
     END IF;
 
-    -- ON DELETE CASCADE: as categorias e as tarefas do usuário também são apagadas
-    -- ON DELETE SET NULL: usuario_id da auditoria vira NULL
-    DELETE FROM usuarios WHERE id = p_id;
+    DELETE FROM users WHERE id = p_id;
 END$$
 
-
--- =====================================================
--- CATEGORIAS (sempre ligadas a um usuário)
--- =====================================================
+-- ===================== CATEGORIES =====================
 
 DROP PROCEDURE IF EXISTS sp_categorias_inserir$$
 CREATE PROCEDURE sp_categorias_inserir(
@@ -86,13 +72,8 @@ CREATE PROCEDURE sp_categorias_inserir(
     OUT p_id          INT
 )
 BEGIN
-    -- 1062 = UNIQUE (usuario_id, nome)
-    DECLARE EXIT HANDLER FOR 1062
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Você já tem uma categoria com esse nome.';
-
     IF p_usuario_id IS NULL
-       OR NOT EXISTS (SELECT 1 FROM usuarios WHERE id = p_usuario_id) THEN
+       OR NOT EXISTS (SELECT 1 FROM users WHERE id = p_usuario_id) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Usuário não encontrado.';
     END IF;
 
@@ -100,13 +81,12 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'O nome da categoria é obrigatório.';
     END IF;
 
-    INSERT INTO categorias (usuario_id, nome)
+    INSERT INTO categories (user_id, name)
     VALUES (p_usuario_id, TRIM(p_nome));
 
     SET p_id = LAST_INSERT_ID();
 END$$
 
--- O usuário só altera categorias que são dele
 DROP PROCEDURE IF EXISTS sp_categorias_atualizar$$
 CREATE PROCEDURE sp_categorias_atualizar(
     IN p_id          INT,
@@ -114,12 +94,8 @@ CREATE PROCEDURE sp_categorias_atualizar(
     IN p_nome        VARCHAR(150)
 )
 BEGIN
-    DECLARE EXIT HANDLER FOR 1062
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Você já tem uma categoria com esse nome.';
-
-    IF NOT EXISTS (SELECT 1 FROM categorias
-                    WHERE id = p_id AND usuario_id = p_usuario_id) THEN
+    IF NOT EXISTS (SELECT 1 FROM categories
+                    WHERE id = p_id AND user_id = p_usuario_id) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Categoria não encontrada.';
     END IF;
 
@@ -127,32 +103,26 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'O nome da categoria é obrigatório.';
     END IF;
 
-    UPDATE categorias
-       SET nome = TRIM(p_nome)
-     WHERE id = p_id AND usuario_id = p_usuario_id;
+    UPDATE categories
+       SET name = TRIM(p_nome)
+     WHERE id = p_id AND user_id = p_usuario_id;
 END$$
 
--- O usuário só deleta categorias que são dele
 DROP PROCEDURE IF EXISTS sp_categorias_deletar$$
 CREATE PROCEDURE sp_categorias_deletar(
     IN p_id          INT,
     IN p_usuario_id  INT
 )
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM categorias
-                    WHERE id = p_id AND usuario_id = p_usuario_id) THEN
+    IF NOT EXISTS (SELECT 1 FROM categories
+                    WHERE id = p_id AND user_id = p_usuario_id) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Categoria não encontrada.';
     END IF;
 
-    -- ON DELETE SET NULL: as tarefas ficam sem categoria
-    DELETE FROM categorias WHERE id = p_id AND usuario_id = p_usuario_id;
+    DELETE FROM categories WHERE id = p_id AND user_id = p_usuario_id;
 END$$
 
-
--- =====================================================
--- TAREFAS
--- A categoria escolhida precisa ser do mesmo usuário da tarefa
--- =====================================================
+-- ===================== TASKS =====================
 
 DROP PROCEDURE IF EXISTS sp_tarefas_inserir$$
 CREATE PROCEDURE sp_tarefas_inserir(
@@ -160,63 +130,62 @@ CREATE PROCEDURE sp_tarefas_inserir(
     IN  p_categoria_id  INT,            -- pode ser NULL
     IN  p_titulo        VARCHAR(200),
     IN  p_conteudo      TEXT,
-    IN  p_prioridade    VARCHAR(10),    -- NULL = 'baixa'
-    IN  p_status        VARCHAR(50),    -- NULL = 'a fazer'
+    IN  p_prioridade    VARCHAR(20),    -- NULL = 'low'
+    IN  p_status        VARCHAR(20),    -- NULL = 'pending'
     OUT p_id            INT
 )
 BEGIN
-    DECLARE v_prioridade VARCHAR(10);
-    DECLARE v_status     VARCHAR(50);
+    DECLARE v_prioridade VARCHAR(20);
+    DECLARE v_status     VARCHAR(20);
 
-    SET v_prioridade = COALESCE(p_prioridade, 'baixa');
-    SET v_status     = COALESCE(p_status, 'a fazer');
+    SET v_prioridade = COALESCE(p_prioridade, 'low');
+    SET v_status     = COALESCE(p_status, 'pending');
 
     IF p_titulo IS NULL OR TRIM(p_titulo) = '' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'O título é obrigatório.';
     END IF;
 
     IF p_usuario_id IS NULL
-       OR NOT EXISTS (SELECT 1 FROM usuarios WHERE id = p_usuario_id) THEN
+       OR NOT EXISTS (SELECT 1 FROM users WHERE id = p_usuario_id) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Usuário não encontrado.';
     END IF;
 
     IF p_categoria_id IS NOT NULL
-       AND NOT EXISTS (SELECT 1 FROM categorias
-                        WHERE id = p_categoria_id AND usuario_id = p_usuario_id) THEN
+       AND NOT EXISTS (SELECT 1 FROM categories
+                        WHERE id = p_categoria_id AND user_id = p_usuario_id) THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Categoria não encontrada para este usuário.';
     END IF;
 
-    IF v_prioridade NOT IN ('baixa', 'média', 'alta') THEN
+    IF v_prioridade NOT IN ('low', 'medium', 'high') THEN
         SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Prioridade inválida. Use: baixa, média ou alta.';
+            SET MESSAGE_TEXT = 'Prioridade inválida. Use: low, medium ou high.';
     END IF;
 
-    IF v_status NOT IN ('a fazer', 'em andamento', 'concluido') THEN
+    IF v_status NOT IN ('pending', 'in_progress', 'completed') THEN
         SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Status inválido. Use: a fazer, em andamento ou concluido.';
+            SET MESSAGE_TEXT = 'Status inválido. Use: pending, in_progress ou completed.';
     END IF;
 
-    INSERT INTO tarefas (usuario_id, categoria_id, titulo, conteudo, prioridade, status)
+    INSERT INTO tasks (user_id, category_id, title, content, priority, status)
     VALUES (p_usuario_id, p_categoria_id, TRIM(p_titulo), p_conteudo, v_prioridade, v_status);
 
     SET p_id = LAST_INSERT_ID();
 END$$
 
--- Não altera o dono (usuario_id) da tarefa
 DROP PROCEDURE IF EXISTS sp_tarefas_atualizar$$
 CREATE PROCEDURE sp_tarefas_atualizar(
     IN p_id            INT,
     IN p_categoria_id  INT,            -- NULL remove a categoria
     IN p_titulo        VARCHAR(200),
     IN p_conteudo      TEXT,
-    IN p_prioridade    VARCHAR(10),
-    IN p_status        VARCHAR(50)
+    IN p_prioridade    VARCHAR(20),
+    IN p_status        VARCHAR(20)
 )
 BEGIN
     DECLARE v_usuario_id INT;
 
-    SELECT usuario_id INTO v_usuario_id FROM tarefas WHERE id = p_id;
+    SELECT user_id INTO v_usuario_id FROM tasks WHERE id = p_id;
 
     IF v_usuario_id IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Tarefa não encontrada.';
@@ -227,28 +196,28 @@ BEGIN
     END IF;
 
     IF p_categoria_id IS NOT NULL
-       AND NOT EXISTS (SELECT 1 FROM categorias
-                        WHERE id = p_categoria_id AND usuario_id = v_usuario_id) THEN
+       AND NOT EXISTS (SELECT 1 FROM categories
+                        WHERE id = p_categoria_id AND user_id = v_usuario_id) THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Categoria não encontrada para este usuário.';
     END IF;
 
-    IF p_prioridade IS NULL OR p_prioridade NOT IN ('baixa', 'média', 'alta') THEN
+    IF p_prioridade IS NULL OR p_prioridade NOT IN ('low', 'medium', 'high') THEN
         SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Prioridade inválida. Use: baixa, média ou alta.';
+            SET MESSAGE_TEXT = 'Prioridade inválida. Use: low, medium ou high.';
     END IF;
 
-    IF p_status IS NULL OR p_status NOT IN ('a fazer', 'em andamento', 'concluido') THEN
+    IF p_status IS NULL OR p_status NOT IN ('pending', 'in_progress', 'completed') THEN
         SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Status inválido. Use: a fazer, em andamento ou concluido.';
+            SET MESSAGE_TEXT = 'Status inválido. Use: pending, in_progress ou completed.';
     END IF;
 
-    UPDATE tarefas
-       SET categoria_id = p_categoria_id,
-           titulo       = TRIM(p_titulo),
-           conteudo     = p_conteudo,
-           prioridade   = p_prioridade,
-           status       = p_status
+    UPDATE tasks
+       SET category_id = p_categoria_id,
+           title       = TRIM(p_titulo),
+           content     = p_conteudo,
+           priority    = p_prioridade,
+           status      = p_status
      WHERE id = p_id;
 END$$
 
@@ -257,26 +226,11 @@ CREATE PROCEDURE sp_tarefas_deletar(
     IN p_id INT
 )
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM tarefas WHERE id = p_id) THEN
+    IF NOT EXISTS (SELECT 1 FROM tasks WHERE id = p_id) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Tarefa não encontrada.';
     END IF;
 
-    DELETE FROM tarefas WHERE id = p_id;
+    DELETE FROM tasks WHERE id = p_id;
 END$$
 
 DELIMITER ;
-
-
--- =====================================================
--- EXEMPLOS DE USO
--- =====================================================
--- CALL sp_usuarios_inserir('Maria Silva', 'maria@email.com', '$2b$10$hash...', @uid);
--- CALL sp_categorias_inserir(@uid, 'Estudos', @cid);
--- CALL sp_tarefas_inserir(@uid, @cid, 'Estudar SQL', 'Revisar procedures', 'média', 'a fazer', @tid);
--- CALL sp_tarefas_atualizar(@tid, @cid, 'Estudar SQL', 'Revisar procedures', 'alta', 'em andamento');
--- CALL sp_tarefas_deletar(@tid);
--- CALL sp_categorias_atualizar(@cid, @uid, 'Faculdade');
--- CALL sp_categorias_deletar(@cid, @uid);
--- CALL sp_usuarios_atualizar(@uid, 'Maria S.', 'maria@email.com', '$2b$10$hash...');
--- CALL sp_usuarios_deletar(@uid);
--- SELECT @uid, @cid, @tid;*
