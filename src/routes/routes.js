@@ -5,13 +5,14 @@ import { createUserRoutes } from './userRoutes.js';
 import { createCategoryRoutes } from './categoryRoutes.js';
 import { createAuthRoutes } from './authRoutes.js';
 
-export function createRoutes(controllers) {
+export function createRoutes(controllers,authMiddleware) {
     const router = Router();
 
-    router.use('/auth', createAuthRoutes(controllers.auth));
-    router.use('/tasks', createTaskRoutes(controllers.task));
-    router.use('/users', createUserRoutes(controllers.user));
-    router.use('/categories', createCategoryRoutes(controllers.category));
+    router.get('/health', controllers.health.check.bind(controllers.health));
+    router.use('/auth', createAuthRoutes(controllers.auth, authMiddleware));
+    router.use('/tasks', createTaskRoutes(controllers.task,authMiddleware));
+    router.use('/users', createUserRoutes(controllers.user,authMiddleware));
+    router.use('/categories', createCategoryRoutes(controllers.category,authMiddleware));
 
     return router;
 }
