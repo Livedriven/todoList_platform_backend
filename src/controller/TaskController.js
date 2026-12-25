@@ -41,7 +41,7 @@ export default class TaskController {
 
         const result = await this.#service.create(req.body, userId);
 
-        return res.status(200).json(this.#toResponse(result));
+        return res.status(201).json(this.#toResponse(result));
     }
 
     async update(req, res) {
