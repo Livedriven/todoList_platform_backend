@@ -1,4 +1,3 @@
-2
 -- =====================================================
 -- PHYSICAL MODEL - TO-DO LIST (VERSION 3)
 -- DBMS: MySQL 8.0+ (InnoDB)
@@ -107,6 +106,11 @@ CREATE TABLE audit (
         FOREIGN KEY (user_id) REFERENCES users (id)
         ON DELETE SET NULL
         ON UPDATE CASCADE
+) ENGINE = InnoDB;
+
+CREATE TABLE revoked_tokens (
+    jti CHAR(36) PRIMARY KEY,
+    expires_at DATETIME NOT NULL
 ) ENGINE = InnoDB;
 
 CREATE INDEX idx_audit_table_record

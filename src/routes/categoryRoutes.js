@@ -1,6 +1,6 @@
 import { Router } from 'express';
 
-export function createTaskRoutes(categoryController,authMiddleware) {
+export function createCategoryRoutes(categoryController,authMiddleware) {
     const router = Router();
 
     router.use(authMiddleware);
@@ -9,7 +9,7 @@ export function createTaskRoutes(categoryController,authMiddleware) {
     router.get('/', categoryController.findAll.bind(categoryController));
     router.post('/', categoryController.create.bind(categoryController));
     router.put('/:id', categoryController.update.bind(categoryController));
-    router.patch('/:id', categoryController.patch.bind(categoryController));
+    router.patch('/:id', categoryController.update.bind(categoryController));
     router.delete('/:id', categoryController.delete.bind(categoryController));
 
     return router;

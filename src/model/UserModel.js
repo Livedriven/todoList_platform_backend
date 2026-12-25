@@ -1,5 +1,5 @@
 
-import User from "../domain/entities/User";
+import User from "../domain/entities/User.js";
 
 export default class UserModel {
     #pool;

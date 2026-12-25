@@ -6,7 +6,7 @@ export default class User {
     #name;
     #email;
 
-    constructor(id, name, email) {
+    constructor({ id, name, email }) {
         this.#id = id;
         this.setName(name);
         this.setEmail(email);

@@ -63,7 +63,7 @@ export default class TaskModel {
                 [userId, categoryId, title, content, priority, status]
             );
 
-            const [[{ id }]] = connection.query(
+            const [[{ id }]] = await connection.query(
                 "SELECT @task_id AS id"
             );
 

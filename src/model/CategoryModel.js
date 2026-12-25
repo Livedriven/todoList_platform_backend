@@ -1,4 +1,4 @@
-   import Category from "../domain/entities/Category";
+import Category from "../domain/entities/Category.js";
 
 export default class CategoryModel {
     #pool

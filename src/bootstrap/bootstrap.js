@@ -5,25 +5,62 @@ import HealthController from '../controller/HeathController.js';
 import TaskModel from '../model/TaskModel.js';
 import TaskService from '../service/TaskService.js';
 import TaskController from '../controller/TaskController.js';
+import UserModel from '../model/UserModel.js';
+import UserService from '../service/UserService.js';
+import UserController from '../controller/UserController.js';
+import AuthController from '../controller/AuthController.js';
+import AuthService from '../service/AuthService.js';
+import CategoryModel from '../model/CategoryModel.js';
+import CategoryService from '../service/CategoryService.js';
+import CategoryController from '../controller/CategoryController.js';
+import RevokedTokenModel from '../model/RevokedTokenModel.js';
 
-import { createRouter } from '../routes/routes.js';
+import { createRoutes } from '../routes/routes.js';
 import { errorMiddleware } from '../middleware/errorMiddleware.js';
 import { notFoundMiddleware } from '../middleware/notFoundMiddleware.js';
+import { createAuthMiddleware } from '../middleware/authMiddleware.js';
 
 export const app = express();
 
 app.use(express.json());
 
+// Auth
+const userModel = new UserModel(pool);
+const revokedTokenModel = new RevokedTokenModel(pool);
+
+const authService = new AuthService(userModel, revokedTokenModel);
+const authController = new AuthController(authService);
+
+// User
+const userService = new UserService(userModel);
+const userController = new UserController(userService);
+
 // Health Check
-export const healthController = new HealthController(pool);
+const healthController = new HealthController(pool);
+
+//Category
+const categoryModel = new CategoryModel(pool);
+const categoryService = new CategoryService(categoryModel);
+const categoryController = new CategoryController(categoryService);
 
 // Task
 const taskModel = new TaskModel(pool);
-const taskService = new TaskService(taskModel);
-export const taskController = new TaskController(taskService);
+const taskService = new TaskService(taskModel,categoryModel);
+const taskController = new TaskController(taskService);
+
+//Object Controllers
+
+const controllers = {
+    auth: authController,
+    user: userController,
+    task: taskController,
+    category: categoryController,
+    health: healthController
+}
 
 // Rotas
-const router = createRouter(taskController);
+const authMiddleware = createAuthMiddleware(revokedTokenModel);
+const router = createRoutes(controllers,authMiddleware);
 
 app.use('/api', router);
 
