@@ -1,6 +1,6 @@
 import { app } from "./bootstrap/bootstrap.js";
 
-const port = 8000;
+const port = 3000;
 
 app.listen(port, (error) => {
     if (error) {
