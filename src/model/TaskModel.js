@@ -52,6 +52,24 @@ export default class TaskModel {
         return result;
     }
 
+    async findByCategoryId(userId, categoryId) {
+        const [rows] = await this.#pool.execute(
+            "SELECT * FROM tasks WHERE user_id = ? AND category_id = ?",
+            [userId, categoryId]
+        );
+
+        return rows.map((row) => new Task({
+            id: row.id,
+            userId: row.user_id,
+            title: row.title,
+            content: row.content,
+            priority: row.priority,
+            status: row.status,
+            categoryId: row.category_id,
+            createdAt: row.created_at,
+        }));
+    }
+
     async insert(data) {
         const { userId, categoryId, title, content, priority, status } = data;
         
