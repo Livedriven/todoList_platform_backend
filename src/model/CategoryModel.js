@@ -7,9 +7,9 @@ export default class CategoryModel {
         this.#pool = pool;
     }
 
-    async findAll(userId, conexao = this.#pool) {
+    async findAll(userId, connection = this.#pool) {
 
-        const [rows] = conexao.execute(
+        const [rows] = await connection.execute(
             'SELECT * FROM categories WHERE user_id = ?',
             [userId]
         );
@@ -38,7 +38,7 @@ export default class CategoryModel {
 
         const row = rows[0];
 
-        return new new Category({
+        return new Category({
             id: row.id,
             userId: row.user_id,
             category: row.name,
@@ -52,11 +52,11 @@ export default class CategoryModel {
         const connection = await this.#pool.getConnection();
 
         try {
-            connection.execute('CALL sp_categorias_inserir(?,?)',
+            await connection.execute('CALL sp_categorias_inserir(?,?, @categories_id)',
                 [userId, category]
             );
 
-            const [[{ id }]] = connection.query(
+            const [[{ id }]] = await connection.query(
                 'SELECT @categories_id AS id'
             );
 
@@ -80,10 +80,10 @@ export default class CategoryModel {
     }
 
     async delete(id , userId) {
-        const task = await this.findById(id);
+        const category = await this.findById(id);
 
         await this.#pool.execute("CALL sp_categorias_deletar(?, ?)", [id, userId]);
 
-        return task;
+        return category;
     }
 }
