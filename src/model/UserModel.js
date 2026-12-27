@@ -8,8 +8,8 @@ export default class UserModel {
         this.#pool = pool;
     }
 
-    async findById(id, conexao = this.#pool) {
-        const [rows] = await conexao.execute(
+    async findById(id, connection = this.#pool) {
+        const [rows] = await connection.execute(
             'SELECT id, name, email FROM users WHERE id = ?',
             [id]
         );
@@ -25,8 +25,8 @@ export default class UserModel {
         });
     }
 
-    async findByEmailForAuthentication(email, conexao = this.#pool) {
-        const [rows] = await conexao.execute(
+    async findByEmailForAuthentication(email, connection = this.#pool) {
+        const [rows] = await connection.execute(
             'SELECT id, name, email, password_hash FROM users WHERE email = ?',
             [email]
         );
@@ -43,8 +43,8 @@ export default class UserModel {
         };
     }
 
-    async findByEmail(email, conexao = this.#pool) {
-        const [rows] = await conexao.execute(
+    async findByEmail(email, connection = this.#pool) {
+        const [rows] = await connection.execute(
             'SELECT id, name, email FROM users WHERE email = ?',
             [email]
         );
@@ -62,21 +62,21 @@ export default class UserModel {
 
     async insert(data) {
         const { name, email, passwordHash } = data;
-        const conexao = await this.#pool.getConnection();
+        const connection = await this.#pool.getConnection();
 
         try {
-            await conexao.execute(
+            await connection.execute(
                 'CALL sp_usuarios_inserir(?, ?, ?, @user_id)',
                 [name, email, passwordHash]
             );
 
-            const [[{ id }]] = await conexao.query(
+            const [[{ id }]] = await connection.query(
                 'SELECT @user_id AS id'
             );
 
-            return await this.findById(id, conexao);
+            return await this.findById(id, connection);
         } finally {
-            conexao.release();
+            connection.release();
         }
     }
 
@@ -94,11 +94,26 @@ export default class UserModel {
     async updatePassword(data) {
         const { id, name, email, passwordHash } = data;
 
+        if (typeof passwordHash !== 'string' || passwordHash.trim() === '') {
+            throw new Error('passwordHash é obrigatório.');
+        }
+
         await this.#pool.execute(
             'CALL sp_usuarios_atualizar(?, ?, ?, ?)',
             [id, name, email, passwordHash]
         );
 
-        return this.findById(id);
+        return await this.findById(id);
+    }
+
+    async delete(id) {
+        const user = await this.findById(id);
+
+        await this.#pool.execute(
+            'CALL sp_usuarios_deletar(?)',
+            [id]
+        );
+
+        return user;
     }
 }
