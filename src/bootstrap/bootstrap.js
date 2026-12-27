@@ -32,7 +32,7 @@ const authService = new AuthService(userModel, revokedTokenModel);
 const authController = new AuthController(authService);
 
 // User
-const userService = new UserService(userModel);
+const userService = new UserService(userModel, revokedTokenModel);
 const userController = new UserController(userService);
 
 // Health Check
