@@ -21,8 +21,9 @@ export default class TaskController {
 
     async findAll(req, res) {
         const userId = req.userId; 
+        const { categoryId } = req.query;
 
-        const result = await this.#service.findAll(userId);
+        const result = await this.#service.findAll(userId, { categoryId });
 
         return res.status(200).json(result.map((task) => this.#toResponse(task)));
     }

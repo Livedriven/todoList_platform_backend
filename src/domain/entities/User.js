@@ -1,8 +1,8 @@
+import { AppError } from "../errors/AppError.js";
 
-//Classe de dominio para classificar dados do usuário em memoria
-//é validações a parte da camada service mais especificas aos dados do usuário
+// Classe de domínio responsável por representar e validar os dados de um User em memória
 export default class User {
-    #id
+    #id;
     #name;
     #email;
 
@@ -25,18 +25,50 @@ export default class User {
     }
 
     setEmail(email) {
-        if (typeof email !== 'string' || email.trim() === '') {
-            throw new Error('nome e email devem está preenchidos');
+        if (typeof email !== "string" || email.trim() === "") {
+            throw new AppError("Insira um e-mail válido!", 400, "INVALID_EMAIL");
         }
 
-        this.#email = email.trim();
+        const normalized = email.trim().toLowerCase();
+
+        if (normalized.length > 255) {
+            throw new AppError(
+                "O e-mail deve ter no máximo 255 caracteres.",
+                400,
+                "INVALID_EMAIL"
+            );
+        }
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
+            throw new AppError("Insira um e-mail válido!", 400, "INVALID_EMAIL");
+        }
+
+        this.#email = normalized;
     }
 
     setName(name) {
-        if (name.trim().length < 3) {
-            throw new Error('O nome deve possuir pelo menos 3 caracteres');
+        if (typeof name !== "string" || name.trim() === "") {
+            throw new AppError("Insira um nome válido!", 400, "INVALID_NAME");
         }
 
-        this.#name = name.trim();
+        const trimmed = name.trim();
+
+        if (trimmed.length < 3) {
+            throw new AppError(
+                "O nome deve possuir pelo menos 3 caracteres.",
+                400,
+                "INVALID_NAME"
+            );
+        }
+
+        if (trimmed.length > 200) {
+            throw new AppError(
+                "O nome deve ter no máximo 200 caracteres.",
+                400,
+                "INVALID_NAME"
+            );
+        }
+
+        this.#name = trimmed;
     }
 }

@@ -1,27 +1,60 @@
-export default class TaskController {
+export default class CategoryController {
     #service;
+
+    #toResponse(category) {
+        return {
+            id: category.getId(),
+            userId: category.getUserId(),
+            category: category.getCategory(),
+            createdAt: category.getCreatedAt(),
+        };
+    }
 
     constructor(service) {
         this.#service = service;
     }
 
-    findAll(req, res) {
+    async findAll(req, res) {
+        const userId = req.userId;
 
+        const result = await this.#service.findAll(userId);
+
+        return res.status(200).json(result.map((category) => this.#toResponse(category)));
     }
 
-    findById(req, res) {
+    async findById(req, res) {
+        const userId = req.userId;
+        const { id } = req.params;
 
+        const result = await this.#service.findById(id, userId);
+
+        return res.status(200).json(this.#toResponse(result));
     }
 
-    create(req, res) {
+    async create(req, res) {
+        const userId = req.userId;
 
+        const result = await this.#service.create(req.body, userId);
+
+        return res.status(201).json(this.#toResponse(result));
     }
 
-    update(req, res) {
 
+    async update(req, res) {
+        const userId = req.userId;
+        const { id } = req.params;
+
+        const result = await this.#service.update(id, userId, req.body);
+
+        return res.status(200).json(this.#toResponse(result));
     }
 
-    delete(req, res) {
+    async delete(req, res) {
+        const userId = req.userId;
+        const { id } = req.params;
 
+        const result = await this.#service.delete(id, userId);
+
+        return res.status(200).json(this.#toResponse(result));
     }
 }

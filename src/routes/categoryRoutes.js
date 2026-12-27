@@ -9,7 +9,6 @@ export function createCategoryRoutes(categoryController,authMiddleware) {
     router.get('/', categoryController.findAll.bind(categoryController));
     router.post('/', categoryController.create.bind(categoryController));
     router.put('/:id', categoryController.update.bind(categoryController));
-    router.patch('/:id', categoryController.update.bind(categoryController));
     router.delete('/:id', categoryController.delete.bind(categoryController));
 
     return router;

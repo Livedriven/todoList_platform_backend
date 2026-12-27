@@ -128,8 +128,16 @@ export default class TaskService {
     }
 
     //Lista todas as tarefas pertencentes a um usuário.
-    async findAll(userId) {
+    async findAll(userId, filters = {}) {
         const parsedUserId = this.#parse(userIdSchema, userId, 'INVALID_USER_ID');
+
+        if (filters.categoryId !== undefined) {
+            const parsedCategoryId = this.#parse(categoryIdSchema, filters.categoryId, 'INVALID_CATEGORY_ID');
+            
+            await this.#assertCategoryOwner(parsedCategoryId, parsedUserId);
+
+            return this.#model.findByCategoryId(parsedUserId, parsedCategoryId);
+        }
 
         return this.#model.findAll(parsedUserId);
     }
@@ -228,7 +236,7 @@ export default class TaskService {
 
         const existingTask = await this.findById(parsedId, parsedUserId)
 
-        const deletedTask = await this.#model.delete(parsedId);
+        const deletedTask = await this.#model.delete(parsedId,parsedUserId);
 
         return deletedTask ?? existingTask;
     }
