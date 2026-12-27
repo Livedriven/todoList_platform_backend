@@ -5,19 +5,32 @@ export default class UserController {
         this.#service = service;
     }
 
+    #toResponse(user) {
+        return {
+            id: user.getId(),
+            name: user.getName(),
+            email: user.getEmail(),
+        };
+    }
+
     async findMe(req, res) {
-        const {id} = req.params.id
+        const userId = req.userId;
+        const result = await this.#service.findMe(userId);
 
-        const result = await this.#service.findById(id);
-
-        return res.status(200).json(result);
+        return res.status(200).json(this.#toResponse(result));
     }
 
     async updateMe(req, res) {
-        const { id } = req.body;
+        const userId = req.userId;
+        const result = await this.#service.updateMe(userId, req.body);
 
-        const result = await this.#service.update(id, req.body);
+        return res.status(200).json(this.#toResponse(result));
+    }
 
-        return res.status(200).json(result)
+    async deleteMe(req, res) {
+        const userId = req.userId;
+        const result = await this.#service.deleteMe(userId, req.token);
+
+        return res.status(200).json(this.#toResponse(result));
     }
 }
