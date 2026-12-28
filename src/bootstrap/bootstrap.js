@@ -1,4 +1,6 @@
 import express from 'express';
+import swaggerUi from 'swagger-ui-express';
+import { fileURLToPath } from 'node:url';
 import { pool } from '../database/pool.js';
 
 import HealthController from '../controller/HeathController.js';
@@ -23,6 +25,15 @@ import { createAuthMiddleware } from '../middleware/authMiddleware.js';
 export const app = express();
 
 app.use(express.json());
+
+//Documentação com swagger no navegador
+const openapiPath = fileURLToPath(new URL('../../openapi.yaml', import.meta.url));
+app.get('/openapi.yaml', (_req, res) => {
+    res.type('application/yaml').sendFile(openapiPath);
+});
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(null, {
+    swaggerOptions: { url: '/openapi.yaml' }
+}));
 
 // Auth
 const userModel = new UserModel(pool);
