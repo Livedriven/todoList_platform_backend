@@ -13,6 +13,7 @@ API RESTful para gerenciamento de tarefas (To-Do List) construída com **Node.js
 - [Configuração do ambiente](#configuração-do-ambiente)
 - [Banco de dados](#banco-de-dados)
 - [Como executar](#como-executar)
+- [Documentação da API](#documentação-da-api)
 - [Autenticação](#autenticação)
 - [Endpoints da API](#endpoints-da-api)
   - [Health Check](#health-check)
@@ -41,6 +42,7 @@ API RESTful para gerenciamento de tarefas (To-Do List) construída com **Node.js
 | **dotenv** | `^18.0.10` | Carregamento de variáveis de ambiente via `.env` |
 | **Nodemon** | `^3.1.14` (dev) | Reinício automático em desenvolvimento |
 | **ESLint** | `^10.14.0` (dev) | Análise estática e padronização de código |
+| **OpenAPI / Swagger UI** | OpenAPI 3.0.4, `swagger-ui-express` `^5.0.1` | Especificação e interface interativa da API |
 
 ---
 
@@ -83,6 +85,7 @@ Middlewares finais (src/middleware/):
 1. `src/index.js` importa `app` de `src/bootstrap/bootstrap.js` e inicia o servidor na porta **`3000`**.
 2. `src/bootstrap/bootstrap.js`:
    - Configura `express.json()`.
+   - Disponibiliza a documentação em `/docs` e a especificação em `/openapi.yaml`.
    - Instancia os models (`UserModel`, `RevokedTokenModel`, `CategoryModel`, `TaskModel`), services (`AuthService`, `UserService`, `CategoryService`, `TaskService`) e controllers (`AuthController`, `UserController`, `CategoryController`, `TaskController`, `HealthController`).
    - Cria o `authMiddleware` com `revokedTokenModel`.
    - Monta todas as rotas via `createRoutes(controllers, authMiddleware)` sob o prefixo **`/api`**.
@@ -96,6 +99,7 @@ Middlewares finais (src/middleware/):
 todolist_platform_backend/
 ├── .env.example
 ├── eslint.config.js
+├── openapi.yaml                         # Especificação OpenAPI
 ├── package.json
 └── src/
     ├── index.js                         # Ponto de entrada (porta 3000)
@@ -147,7 +151,7 @@ todolist_platform_backend/
 
 ## Pré-requisitos
 
-- **Node.js** 18+ (recomendado 20+ ou LTS atual)
+- **Node.js** compatível com o ESLint 10 (`^20.19.0`, `^22.13.0` ou `>=24`)
 - **MySQL** 8.0+ (InnoDB)
 - **npm**
 
@@ -229,6 +233,14 @@ servidor rodando na porta 3000
 ```
 
 URL base: **`http://localhost:3000/api`**
+
+---
+
+## Documentação da API
+
+Com o servidor em execução, abra [Swagger UI](http://localhost:3000/docs) no navegador. A interface apresenta os endpoints, parâmetros, corpos de requisição e exemplos de respostas de sucesso e erro.
+
+A especificação está em [`openapi.yaml`](./openapi.yaml) e também pode ser acessada em [http://localhost:3000/openapi.yaml](http://localhost:3000/openapi.yaml). Ao editar o arquivo, recarregue a página do Swagger UI para visualizar as alterações.
 
 ---
 
@@ -486,14 +498,15 @@ Todas as respostas de erro passam por `src/middleware/errorMiddleware.js` e segu
 | --- | --- |
 | `npm run dev` | Inicia o servidor com `nodemon src/index.js` |
 | `npm start` | Inicia o servidor com `node src/index.js` |
-| `npm test` | Ainda não configurado |
+| `npm test` | Executa `node --test` para descobrir e executar testes |
 | `npx eslint src` | Executa o ESLint nos arquivos de `src/` |
 
 ---
 
 ## Observações
 
-- Ainda não há suíte de testes automatizados configurada (`npm test` retorna o erro padrão do `npm init`).
+- O script de testes usa o runner nativo do Node.js. No momento, não há arquivos de teste na pasta `test/`.
+- `Dockerfile` e `docker-compose.yml` estão vazios e ainda precisam de configuração para uso com Docker.
 - A tabela `audit` está criada no modelo físico do banco, pronta para uso futuro em logs/auditoria.
 - Os arquivos de controle mantêm o nome `src/controller/HeathController.js` (grafia original do repositório).
 
