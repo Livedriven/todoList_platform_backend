@@ -1,0 +1,1387 @@
+openapi: 3.0.4
+
+info:
+  title: Todo List API
+  version: 1.0.0
+  description: API para gerenciamento de tarefas, categorias e perfil de usuário.
+
+servers:
+  - url: http://localhost:3000/api
+    description: Servidor local
+
+security:
+  - bearerAuth: []
+
+
+tags:
+  - name: Saúde
+  - name: Autenticação
+  - name: Usuários
+  - name: Categorias
+  - name: Tarefas
+
+
+paths:
+  /health:
+    get:
+      tags:
+        - Saúde
+      summary: Consultar o estado da API e do banco
+      security: []
+      responses:
+        '200':
+          description: Operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: healthy
+                database: connected
+        '503':
+          description: Banco de dados indisponível.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: unhealthy
+                database: disconnected
+
+
+  /auth/register:
+    post:
+      tags:
+        - Autenticação
+      summary: Cadastrar usuário
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterInput'
+      responses:
+        '201':
+          description: Criado com sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: 1
+                name: Ana Silva
+                email: ana@example.com
+        '400':
+          description: Dados inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_JSON
+                message: O JSON enviado na requisição é inválido.
+        '409':
+          description: Conflito com os dados existentes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Já existe um registro com esses dados.
+        '500':
+          description: Erro interno do servidor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INTERNAL_SERVER_ERROR
+                message: Erro interno do servidor.
+  /auth/login:
+    post:
+      tags:
+        - Autenticação
+      summary: Entrar
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginInput'
+      responses:
+        '200':
+          description: Operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResult'
+              example:
+                token: token_de_exemplo
+                user:
+                  id: 1
+                  name: Ana Silva
+                  email: ana@example.com
+        '400':
+          description: Dados inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_JSON
+                message: O JSON enviado na requisição é inválido.
+        '401':
+          description: Autenticação necessária ou credenciais inválidas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_CREDENTIALS
+                message: E-mail ou senha inválidos.
+        '500':
+          description: Erro interno do servidor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INTERNAL_SERVER_ERROR
+                message: Erro interno do servidor.
+  /auth/logout:
+    post:
+      security:
+        - bearerAuth: []
+      tags:
+        - Autenticação
+      summary: Sair da sessão atual
+      responses:
+        '204':
+          description: Sem conteúdo.
+        '400':
+          description: Dados inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_JSON
+                message: O JSON enviado na requisição é inválido.
+        '401':
+          description: Autenticação necessária ou credenciais inválidas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: TOKEN_INVALID
+                message: Token inválido ou não informado.
+        '500':
+          description: Erro interno do servidor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INTERNAL_SERVER_ERROR
+                message: Erro interno do servidor.
+
+
+  /users/me:
+    get:
+      security:
+        - bearerAuth: []
+      tags:
+        - Usuários
+      summary: Consultar meu perfil
+      responses:
+        '200':
+          description: Operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: 1
+                name: Ana Silva
+                email: ana@example.com
+        '400':
+          description: Dados inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_JSON
+                message: O JSON enviado na requisição é inválido.
+        '401':
+          description: Autenticação necessária ou credenciais inválidas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: TOKEN_INVALID
+                message: Token inválido ou não informado.
+        '404':
+          description: Recurso não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: USER_NOT_FOUND
+                message: Usuário não encontrado
+        '500':
+          description: Erro interno do servidor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INTERNAL_SERVER_ERROR
+                message: Erro interno do servidor.
+    patch:
+      security:
+        - bearerAuth: []
+      tags:
+        - Usuários
+      summary: Atualizar meu perfil
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+      responses:
+        '200':
+          description: Operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: 1
+                name: Ana Silva
+                email: ana@example.com
+        '400':
+          description: Dados inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_JSON
+                message: O JSON enviado na requisição é inválido.
+        '401':
+          description: Autenticação necessária ou credenciais inválidas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: TOKEN_INVALID
+                message: Token inválido ou não informado.
+        '404':
+          description: Recurso não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: USER_NOT_FOUND
+                message: Usuário não encontrado
+        '409':
+          description: Conflito com os dados existentes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Já existe um registro com esses dados.
+        '500':
+          description: Erro interno do servidor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INTERNAL_SERVER_ERROR
+                message: Erro interno do servidor.
+    delete:
+      security:
+        - bearerAuth: []
+      tags:
+        - Usuários
+      summary: Excluir minha conta
+      responses:
+        '200':
+          description: Operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: 1
+                name: Ana Silva
+                email: ana@example.com
+        '400':
+          description: Dados inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_JSON
+                message: O JSON enviado na requisição é inválido.
+        '401':
+          description: Autenticação necessária ou credenciais inválidas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: TOKEN_INVALID
+                message: Token inválido ou não informado.
+        '404':
+          description: Recurso não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: USER_NOT_FOUND
+                message: Usuário não encontrado
+        '409':
+          description: Conflito com os dados existentes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Já existe um registro com esses dados.
+        '500':
+          description: Erro interno do servidor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INTERNAL_SERVER_ERROR
+                message: Erro interno do servidor.
+
+
+  /categories:
+    get:
+      security:
+        - bearerAuth: []
+      tags:
+        - Categorias
+      summary: Listar categorias
+      responses:
+        '200':
+          description: Operação concluída.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+              example:
+                - id: 2
+                  userId: 1
+                  category: Trabalho
+                  createdAt: '2026-12-26T14:30:00.000Z'
+        '400':
+          description: Dados inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_JSON
+                message: O JSON enviado na requisição é inválido.
+        '401':
+          description: Autenticação necessária ou credenciais inválidas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: TOKEN_INVALID
+                message: Token inválido ou não informado.
+        '404':
+          description: Recurso não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CATEGORY_NOT_FOUND
+                message: Categoria não encontrada.
+        '500':
+          description: Erro interno do servidor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INTERNAL_SERVER_ERROR
+                message: Erro interno do servidor.
+    post:
+      security:
+        - bearerAuth: []
+      tags:
+        - Categorias
+      summary: Criar categoria
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryInput'
+      responses:
+        '201':
+          description: Criado com sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+              example:
+                id: 2
+                userId: 1
+                category: Trabalho
+                createdAt: '2026-12-26T14:30:00.000Z'
+        '400':
+          description: Dados inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_JSON
+                message: O JSON enviado na requisição é inválido.
+        '401':
+          description: Autenticação necessária ou credenciais inválidas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: TOKEN_INVALID
+                message: Token inválido ou não informado.
+        '404':
+          description: Recurso não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CATEGORY_NOT_FOUND
+                message: Categoria não encontrada.
+        '409':
+          description: Conflito com os dados existentes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Já existe um registro com esses dados.
+        '500':
+          description: Erro interno do servidor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INTERNAL_SERVER_ERROR
+                message: Erro interno do servidor.
+  /categories/{id}:
+    get:
+      security:
+        - bearerAuth: []
+      tags:
+        - Categorias
+      summary: Consultar categoria por ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+              example:
+                id: 2
+                userId: 1
+                category: Trabalho
+                createdAt: '2026-12-26T14:30:00.000Z'
+        '400':
+          description: Dados inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_JSON
+                message: O JSON enviado na requisição é inválido.
+        '401':
+          description: Autenticação necessária ou credenciais inválidas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: TOKEN_INVALID
+                message: Token inválido ou não informado.
+        '404':
+          description: Recurso não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CATEGORY_NOT_FOUND
+                message: Categoria não encontrada.
+        '500':
+          description: Erro interno do servidor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INTERNAL_SERVER_ERROR
+                message: Erro interno do servidor.
+    put:
+      security:
+        - bearerAuth: []
+      tags:
+        - Categorias
+      summary: Atualizar categoria
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryInput'
+      responses:
+        '200':
+          description: Operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+              example:
+                id: 2
+                userId: 1
+                category: Trabalho
+                createdAt: '2026-12-26T14:30:00.000Z'
+        '400':
+          description: Dados inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_JSON
+                message: O JSON enviado na requisição é inválido.
+        '401':
+          description: Autenticação necessária ou credenciais inválidas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: TOKEN_INVALID
+                message: Token inválido ou não informado.
+        '404':
+          description: Recurso não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CATEGORY_NOT_FOUND
+                message: Categoria não encontrada.
+        '409':
+          description: Conflito com os dados existentes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Já existe um registro com esses dados.
+        '500':
+          description: Erro interno do servidor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INTERNAL_SERVER_ERROR
+                message: Erro interno do servidor.
+    delete:
+      security:
+        - bearerAuth: []
+      tags:
+        - Categorias
+      summary: Excluir categoria
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+              example:
+                id: 2
+                userId: 1
+                category: Trabalho
+                createdAt: '2026-12-26T14:30:00.000Z'
+        '400':
+          description: Dados inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_JSON
+                message: O JSON enviado na requisição é inválido.
+        '401':
+          description: Autenticação necessária ou credenciais inválidas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: TOKEN_INVALID
+                message: Token inválido ou não informado.
+        '404':
+          description: Recurso não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CATEGORY_NOT_FOUND
+                message: Categoria não encontrada.
+        '409':
+          description: Conflito com os dados existentes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Já existe um registro com esses dados.
+        '500':
+          description: Erro interno do servidor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INTERNAL_SERVER_ERROR
+                message: Erro interno do servidor.
+
+
+  /tasks:
+    get:
+      security:
+        - bearerAuth: []
+      tags:
+        - Tarefas
+      parameters:
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+          description: Filtrar por categoria.
+      responses:
+        '200':
+          description: Operação concluída.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+              example:
+                - id: 5
+                  userId: 1
+                  categoryId: 2
+                  title: Preparar relatório
+                  content: Revisar os dados do mês.
+                  priority: high
+                  status: pending
+                  createdAt: '2026-12-26T15:00:00.000Z'
+        '400':
+          description: Dados inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_JSON
+                message: O JSON enviado na requisição é inválido.
+        '401':
+          description: Autenticação necessária ou credenciais inválidas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: TOKEN_INVALID
+                message: Token inválido ou não informado.
+        '404':
+          description: Recurso não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: TASK_NOT_FOUND
+                message: Tarefa não encontrada.
+        '500':
+          description: Erro interno do servidor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INTERNAL_SERVER_ERROR
+                message: Erro interno do servidor.
+    post:
+      security:
+        - bearerAuth: []
+      tags:
+        - Tarefas
+      summary: Criar tarefa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskInput'
+      responses:
+        '201':
+          description: Criado com sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+              example:
+                id: 5
+                userId: 1
+                categoryId: 2
+                title: Preparar relatório
+                content: Revisar os dados do mês.
+                priority: high
+                status: pending
+                createdAt: '2026-12-26T15:00:00.000Z'
+        '400':
+          description: Dados inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_JSON
+                message: O JSON enviado na requisição é inválido.
+        '401':
+          description: Autenticação necessária ou credenciais inválidas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: TOKEN_INVALID
+                message: Token inválido ou não informado.
+        '404':
+          description: Recurso não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: TASK_NOT_FOUND
+                message: Tarefa não encontrada.
+        '409':
+          description: Conflito com os dados existentes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Já existe um registro com esses dados.
+        '500':
+          description: Erro interno do servidor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INTERNAL_SERVER_ERROR
+                message: Erro interno do servidor.
+  /tasks/{id}:
+    get:
+      security:
+        - bearerAuth: []
+      tags:
+        - Tarefas
+      summary: Consultar tarefa por ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+              example:
+                id: 5
+                userId: 1
+                categoryId: 2
+                title: Preparar relatório
+                content: Revisar os dados do mês.
+                priority: high
+                status: pending
+                createdAt: '2026-12-26T15:00:00.000Z'
+        '400':
+          description: Dados inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_JSON
+                message: O JSON enviado na requisição é inválido.
+        '401':
+          description: Autenticação necessária ou credenciais inválidas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: TOKEN_INVALID
+                message: Token inválido ou não informado.
+        '404':
+          description: Recurso não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: TASK_NOT_FOUND
+                message: Tarefa não encontrada.
+        '500':
+          description: Erro interno do servidor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INTERNAL_SERVER_ERROR
+                message: Erro interno do servidor.
+    put:
+      security:
+        - bearerAuth: []
+      tags:
+        - Tarefas
+      summary: Atualizar tarefa
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskUpdate'
+      responses:
+        '200':
+          description: Operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+              example:
+                id: 5
+                userId: 1
+                categoryId: 2
+                title: Preparar relatório
+                content: Revisar os dados do mês.
+                priority: high
+                status: pending
+                createdAt: '2026-12-26T15:00:00.000Z'
+        '400':
+          description: Dados inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_JSON
+                message: O JSON enviado na requisição é inválido.
+        '401':
+          description: Autenticação necessária ou credenciais inválidas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: TOKEN_INVALID
+                message: Token inválido ou não informado.
+        '404':
+          description: Recurso não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: TASK_NOT_FOUND
+                message: Tarefa não encontrada.
+        '409':
+          description: Conflito com os dados existentes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Já existe um registro com esses dados.
+        '500':
+          description: Erro interno do servidor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INTERNAL_SERVER_ERROR
+                message: Erro interno do servidor.
+    patch:
+      security:
+        - bearerAuth: []
+      tags:
+        - Tarefas
+      summary: Atualizar parcialmente uma tarefa
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskUpdate'
+      responses:
+        '200':
+          description: Operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+              example:
+                id: 5
+                userId: 1
+                categoryId: 2
+                title: Preparar relatório
+                content: Revisar os dados do mês.
+                priority: high
+                status: pending
+                createdAt: '2026-12-26T15:00:00.000Z'
+        '400':
+          description: Dados inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_JSON
+                message: O JSON enviado na requisição é inválido.
+        '401':
+          description: Autenticação necessária ou credenciais inválidas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: TOKEN_INVALID
+                message: Token inválido ou não informado.
+        '404':
+          description: Recurso não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: TASK_NOT_FOUND
+                message: Tarefa não encontrada.
+        '409':
+          description: Conflito com os dados existentes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Já existe um registro com esses dados.
+        '500':
+          description: Erro interno do servidor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INTERNAL_SERVER_ERROR
+                message: Erro interno do servidor.
+    delete:
+      security:
+        - bearerAuth: []
+      tags:
+        - Tarefas
+      summary: Excluir tarefa
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+              example:
+                id: 5
+                userId: 1
+                categoryId: 2
+                title: Preparar relatório
+                content: Revisar os dados do mês.
+                priority: high
+                status: pending
+                createdAt: '2026-12-26T15:00:00.000Z'
+        '400':
+          description: Dados inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_JSON
+                message: O JSON enviado na requisição é inválido.
+        '401':
+          description: Autenticação necessária ou credenciais inválidas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: TOKEN_INVALID
+                message: Token inválido ou não informado.
+        '404':
+          description: Recurso não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: TASK_NOT_FOUND
+                message: Tarefa não encontrada.
+        '409':
+          description: Conflito com os dados existentes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: CONFLICT
+                message: Já existe um registro com esses dados.
+        '500':
+          description: Erro interno do servidor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INTERNAL_SERVER_ERROR
+                message: Erro interno do servidor.
+
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Error:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+    User:
+      type: object
+      required:
+        - id
+        - name
+        - email
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+    RegisterInput:
+      type: object
+      required:
+        - name
+        - email
+        - password
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 100
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 72
+          writeOnly: true
+    LoginInput:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+          minLength: 1
+          writeOnly: true
+    LoginResult:
+      type: object
+      required:
+        - token
+        - user
+      properties:
+        token:
+          type: string
+        user:
+          $ref: '#/components/schemas/User'
+    UserUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 100
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 72
+          writeOnly: true
+      minProperties: 1
+    Category:
+      type: object
+      required:
+        - id
+        - userId
+        - category
+        - createdAt
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        userId:
+          type: integer
+          minimum: 1
+        category:
+          type: string
+          minLength: 1
+          maxLength: 150
+        createdAt:
+          type: string
+          format: date-time
+    CategoryInput:
+      type: object
+      required:
+        - category
+      properties:
+        category:
+          type: string
+          minLength: 1
+          maxLength: 150
+    TaskPriority:
+      type: string
+      enum:
+        - low
+        - medium
+        - high
+    TaskStatus:
+      type: string
+      enum:
+        - pending
+        - in_progress
+        - completed
+    Task:
+      type: object
+      required:
+        - id
+        - userId
+        - categoryId
+        - title
+        - content
+        - priority
+        - status
+        - createdAt
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        userId:
+          type: integer
+          minimum: 1
+        categoryId:
+          type: integer
+          minimum: 1
+          nullable: true
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        content:
+          type: string
+          minLength: 1
+        priority:
+          $ref: '#/components/schemas/TaskPriority'
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        createdAt:
+          type: string
+          format: date-time
+    TaskInput:
+      type: object
+      required:
+        - title
+        - content
+        - priority
+      properties:
+        categoryId:
+          type: integer
+          minimum: 1
+          nullable: true
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        content:
+          type: string
+          minLength: 1
+        priority:
+          $ref: '#/components/schemas/TaskPriority'
+        status:
+          allOf:
+            - $ref: '#/components/schemas/TaskStatus'
+          default: pending
+    TaskUpdate:
+      type: object
+      properties:
+        categoryId:
+          type: integer
+          minimum: 1
+          nullable: true
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        content:
+          type: string
+          minLength: 1
+        priority:
+          $ref: '#/components/schemas/TaskPriority'
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+      minProperties: 1
+    Health:
+      type: object
+      required:
+        - status
+        - database
+      properties:
+        status:
+          type: string
+          enum:
+            - healthy
+            - unhealthy
+        database:
+          type: string
+          enum:
+            - connected
+            - disconnected
