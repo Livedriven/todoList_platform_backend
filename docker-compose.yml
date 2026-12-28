@@ -1,0 +1,41 @@
+services:
+  todo-api:
+    build: .
+    image: todo-api
+    ports:
+      - "3000:3000"
+    env_file:
+      - ./.env
+    volumes:
+      - certs:/app/certs:ro
+    depends_on:
+      todo-db:
+        condition: service_healthy
+      todo-certs:
+        condition: service_completed_successfully
+  todo-certs:
+    image: mysql:8.4
+    entrypoint: ["cp","/var/lib/mysql/ca.pem","/certs/ca.pem"]
+    volumes:
+      - todo-dados:/var/lib/mysql:ro
+      - certs:/certs
+    depends_on:
+      todo-db:
+        condition: service_healthy
+  todo-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+    volumes:
+      - todo-dados:/var/lib/mysql
+      - ./src/database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL","mysqladmin ping -h 127.0.0.1 -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      retries: 20
+volumes:
+  # volumes nomeados são declarados aqui
+  todo-dados:
+    name: todo-dados
+  certs:
