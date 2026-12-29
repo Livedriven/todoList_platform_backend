@@ -1,5 +1,6 @@
 import mysql from 'mysql2/promise';
 import 'dotenv/config';
+import { readFileSync } from 'node:fs';
 
 export const pool = mysql.createPool({
     host: process.env.DB_HOST,
@@ -11,4 +12,5 @@ export const pool = mysql.createPool({
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0,
+    ssl: {ca:readFileSync(new URL('../../certs/ca.pem',import.meta.url))}
 })
