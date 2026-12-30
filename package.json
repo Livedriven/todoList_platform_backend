@@ -23,9 +23,12 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "chai": "^6.3.0",
     "eslint": "^10.14.0",
     "eslint-config-trybe-backend": "^2.1.0",
     "globals": "^17.14.0",
-    "nodemon": "^3.1.14"
+    "mocha": "^12.0.3",
+    "nodemon": "^3.1.14",
+    "supertest": "^7.3.2"
   }
 }
